@@ -21,14 +21,17 @@
   var BASE = 'https://script.google.com/macros/s/AKfycbw7zELLQZlcbVUc7utmxWwKVnChDFGdYAUkSPl57e6S5bPCDllbrR94UGDf67z4Aw7aJw/exec';
   var p=new URLSearchParams(location.search),c=(p.get('c')||p.get('t')||'').replace(/[^A-Za-z0-9]/g,'');
   try{if(c)localStorage.setItem('atyrCode',c);else c=localStorage.getItem('atyrCode')||'';}catch(e){}
-  var url=BASE+(c?'?c='+c:'?p=connexion');
+  var EQ=p.has('equipe'); try{if(EQ)localStorage.setItem('atyrEquipe','1');else EQ=!c&&localStorage.getItem('atyrEquipe')==='1';}catch(e){}
+  if(p.has('sortir')){EQ=false;try{localStorage.removeItem('atyrEquipe');}catch(e){}}
+  var url=EQ?'https://script.google.com/macros/s/AKfycbz4UBcpd7eU3ldXUESgrTGaUEDlyih6bGDAH5xLA7I6jqPsfd3mEro2e3gZecZXUio/exec?embed=1&go=talents':BASE+(c?'?c='+c:'?p=connexion');
   if(c&&!p.get('c')){history.replaceState(null,'','/?c='+c);}
-  var m={name:'ATYR Créateurs',short_name:'ATYR',start_url:location.origin+'/'+(c?'?c='+c:''),scope:location.origin+'/',display:'standalone',background_color:'#f6f1ea',theme_color:'#f6f1ea',lang:'fr',icons:[192,512].map(function(s){return{src:location.origin+'/icons/atyr-'+s+'.png',sizes:s+'x'+s,type:'image/png'};})};
+  var m={name:'ATYR Créateurs',short_name:'ATYR',start_url:location.origin+'/'+(EQ?'?equipe=1':c?'?c='+c:''),scope:location.origin+'/',display:'standalone',background_color:'#f6f1ea',theme_color:'#f6f1ea',lang:'fr',icons:[192,512].map(function(s){return{src:location.origin+'/icons/atyr-'+s+'.png',sizes:s+'x'+s,type:'image/png'};})};
   var ml=document.getElementById('mf');ml.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));
   var f = document.createElement('iframe');
   f.src = url; f.title = 'ATYR · Mon espace'; f.setAttribute('allow', 'clipboard-write; fullscreen');
   f.onload = function () { document.getElementById('sp').className = 'off'; };
   document.body.appendChild(f);
+  if(!c&&!EQ){var a=document.createElement('a');a.id='eq';a.href='/?equipe=1';a.textContent='Équipe ATYR';document.body.appendChild(a);}
   document.getElementById('fbl').href = url;
   setTimeout(function () { if (document.getElementById('sp').className !== 'off') document.getElementById('fb').style.display = 'block'; }, 8000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
