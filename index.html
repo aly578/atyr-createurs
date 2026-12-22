@@ -19,23 +19,38 @@
 <p id="fb"><a id="fbl" target="_top">Ouvrir mon espace ATYR</a></p>
 <script>
   var BASE = 'https://script.google.com/macros/s/AKfycbw7zELLQZlcbVUc7utmxWwKVnChDFGdYAUkSPl57e6S5bPCDllbrR94UGDf67z4Aw7aJw/exec';
-  var p=new URLSearchParams(location.search),c=(p.get('c')||p.get('t')||'').replace(/[^A-Za-z0-9]/g,'');
-  try{if(c)localStorage.setItem('atyrCode',c);else c=localStorage.getItem('atyrCode')||'';}catch(e){}
-  var EQ=p.has('equipe'); try{if(EQ)localStorage.setItem('atyrEquipe','1');else EQ=!c&&localStorage.getItem('atyrEquipe')==='1';}catch(e){}
-  if(p.has('sortir')){EQ=false;try{localStorage.removeItem('atyrEquipe');}catch(e){}}
-  var url=EQ?'https://script.google.com/macros/s/AKfycbz4UBcpd7eU3ldXUESgrTGaUEDlyih6bGDAH5xLA7I6jqPsfd3mEro2e3gZecZXUio/exec?embed=1&go=talents'+(function(){try{var j=localStorage.getItem('atyrJeton');return j?'&jeton='+encodeURIComponent(j):'';}catch(e){return '';}})():BASE+(c?'?c='+c:'?p=connexion');
-  if(c&&!p.get('c')){history.replaceState(null,'','/?c='+c);}
-  var m={name:'ATYR Créateurs',short_name:'ATYR',start_url:location.origin+'/'+(EQ?'?equipe=1':c?'?c='+c:''),scope:location.origin+'/',display:'standalone',background_color:'#f6f1ea',theme_color:'#f6f1ea',lang:'fr',icons:[192,512].map(function(s){return{src:location.origin+'/icons/atyr-'+s+'.png',sizes:s+'x'+s,type:'image/png'};})};
-  var ml=document.getElementById('mf');ml.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));
+  var OUTIL = 'https://script.google.com/macros/s/AKfycbz4UBcpd7eU3ldXUESgrTGaUEDlyih6bGDAH5xLA7I6jqPsfd3mEro2e3gZecZXUio/exec';
+  var ls = { get: function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: function (k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+  var p = new URLSearchParams(location.search), c = (p.get('c') || p.get('t') || '').replace(/[^A-Za-z0-9]/g, '');
+  if (c) ls.set('atyrCode', c); else c = ls.get('atyrCode');
+  var EQ = p.has('equipe'); if (EQ) ls.set('atyrEquipe', '1'); else EQ = !c && ls.get('atyrEquipe') === '1';
+  if (p.has('sortir')) { EQ = false; ls.set('atyrEquipe', ''); }
+  var jeton = function () { var j = ls.get('atyrJeton'); return j && j !== 'google' ? j : ''; };
+  var liste = function () { return BASE + '?p=equipe&jeton=' + encodeURIComponent(jeton()); };
+  var login = function () { return OUTIL + '?embed=1&go=talents'; };
+  var url = EQ ? (jeton() ? liste() : login()) : BASE + (c ? '?c=' + c : '?p=connexion');
+  if (c && !p.get('c')) history.replaceState(null, '', '/?c=' + c);
+  var m = { name: 'ATYR Créateurs', short_name: 'ATYR', start_url: location.origin + '/' + (EQ ? '?equipe=1' : c ? '?c=' + c : ''), scope: location.origin + '/', display: 'standalone', background_color: '#f6f1ea', theme_color: '#f6f1ea', lang: 'fr', icons: [192, 512].map(function (s) { return { src: location.origin + '/icons/atyr-' + s + '.png', sizes: s + 'x' + s, type: 'image/png' }; }) };
+  document.getElementById('mf').href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' }));
+  var sp = document.getElementById('sp');
   var f = document.createElement('iframe');
-  f.src = url; f.title = 'ATYR · Mon espace'; f.setAttribute('allow', 'clipboard-write; fullscreen');
-  f.onload = function () { document.getElementById('sp').className = 'off'; };
-  document.body.appendChild(f);
-  if(!c&&!EQ){var a=document.createElement('a');a.id='eq';a.href='/?equipe=1';a.textContent='Équipe ATYR';document.body.appendChild(a);}
+  f.title = 'ATYR · Mon espace'; f.setAttribute('allow', 'clipboard-write; fullscreen');
+  f.onload = function () { sp.className = 'off'; };
+  var aller = function (u) { sp.className = ''; f.src = u; };
+  f.src = url; document.body.appendChild(f);
+  var pill = document.createElement('a'); pill.id = 'eq';
+  if (!c && !EQ) { pill.href = '/?equipe=1'; pill.textContent = 'Équipe ATYR'; document.body.appendChild(pill); }
+  else if (EQ) { pill.href = '#'; pill.textContent = '‹ Talents'; pill.style.display = 'none'; pill.style.left = '14px'; pill.style.right = 'auto';
+    pill.onclick = function (e) { e.preventDefault(); pill.style.display = 'none'; aller(jeton() ? liste() : login()); }; document.body.appendChild(pill); }
   document.getElementById('fbl').href = url;
-  setTimeout(function () { if (document.getElementById('sp').className !== 'off') document.getElementById('fb').style.display = 'block'; }, 8000);
+  setTimeout(function () { if (sp.className !== 'off') document.getElementById('fb').style.display = 'block'; }, 8000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
-  window.addEventListener('message',function(e){if(e.data&&e.data.atyrJeton){try{localStorage.setItem('atyrJeton',e.data.atyrJeton);}catch(x){}}});
+  window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (d.atyrJeton) { var neuf = !jeton(); ls.set('atyrJeton', d.atyrJeton); if (EQ && neuf) aller(liste()); }
+    if (EQ && d.equipeKo) { ls.set('atyrJeton', ''); aller(login()); }
+    if (EQ && typeof d.ouvrir === 'string' && d.ouvrir.indexOf(BASE + '?c=') === 0) { aller(d.ouvrir); pill.style.display = 'block'; }
+  });
 </script>
 </body>
 </html>
