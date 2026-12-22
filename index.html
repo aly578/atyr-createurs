@@ -43,7 +43,7 @@
   else if (EQ) { pill.href = '#'; pill.textContent = '‹ Talents'; pill.style.display = 'none'; pill.style.left = '14px'; pill.style.right = 'auto';
     pill.onclick = function (e) { e.preventDefault(); pill.style.display = 'none'; aller(jeton() ? liste() : login()); }; document.body.appendChild(pill); }
   document.getElementById('fbl').href = url;
-  setTimeout(function () { if (sp.className !== 'off') document.getElementById('fb').style.display = 'block'; }, 8000);
+  if (!EQ) setTimeout(function () { if (sp.className !== 'off') document.getElementById('fb').style.display = 'block'; }, 15000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
   window.addEventListener('message', function (e) {
     var d = e.data || {};
