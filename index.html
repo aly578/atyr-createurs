@@ -26,9 +26,9 @@
   var EQ = p.has('equipe'); if (EQ) ls.set('atyrEquipe', '1'); else EQ = !c && ls.get('atyrEquipe') === '1';
   if (p.has('sortir')) { EQ = false; ls.set('atyrEquipe', ''); }
   var jeton = function () { var j = ls.get('atyrJeton'); return j && j !== 'google' ? j : ''; };
-  var liste = function () { return BASE + '?p=equipe&jeton=' + encodeURIComponent(jeton()); };
-  var login = function () { return OUTIL + '?embed=1&go=talents'; };
-  var url = EQ ? (jeton() ? liste() : login()) : BASE + (c ? '?c=' + c : '?p=connexion');
+  var liste = function () { var j = jeton(); return OUTIL + '?embed=1&go=talents' + (j ? '&jeton=' + encodeURIComponent(j) : ''); };
+  var login = liste;
+  var url = EQ ? liste() : BASE + (c ? '?t=' + c : '?p=connexion');
   if (c && !p.get('c')) history.replaceState(null, '', '/?c=' + c);
   var m = { name: 'ATYR Créateurs', short_name: 'ATYR', start_url: location.origin + '/' + (EQ ? '?equipe=1' : c ? '?c=' + c : ''), scope: location.origin + '/', display: 'standalone', background_color: '#f6f1ea', theme_color: '#f6f1ea', lang: 'fr', icons: [192, 512].map(function (s) { return { src: location.origin + '/icons/atyr-' + s + '.png', sizes: s + 'x' + s, type: 'image/png' }; }) };
   document.getElementById('mf').href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' }));
@@ -47,9 +47,9 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
   window.addEventListener('message', function (e) {
     var d = e.data || {};
-    if (d.atyrJeton) { var neuf = !jeton(); ls.set('atyrJeton', d.atyrJeton); if (EQ && neuf) aller(liste()); }
+    if (d.atyrJeton) ls.set('atyrJeton', d.atyrJeton);
     if (EQ && d.equipeKo) { ls.set('atyrJeton', ''); aller(login()); }
-    if (EQ && typeof d.ouvrir === 'string' && d.ouvrir.indexOf(BASE + '?c=') === 0) { aller(d.ouvrir); pill.style.display = 'block'; }
+    if (EQ && typeof d.ouvrirTalent === 'string' && jeton()) { aller(BASE + '?p=equipeouvrir&t=' + encodeURIComponent(d.ouvrirTalent.replace(/[^A-Za-z0-9-]/g, '')) + '&jeton=' + encodeURIComponent(jeton())); pill.style.display = 'block'; }
   });
 </script>
 </body>
